@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Bank Tender Command Center">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fff7ef" />
+      <stop offset="100%" stop-color="#f2e6d7" />
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#c8560f" />
+      <stop offset="100%" stop-color="#8a3406" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#bg)" />
+  <path d="M14 24 32 14l18 10v4H14z" fill="#1e3a5f" />
+  <path d="M18 30h6v16h-6zm11 0h6v16h-6zm11 0h6v16h-6z" fill="#1e3a5f" />
+  <path d="M14 50h36v4H14z" fill="#1e3a5f" />
+  <circle cx="48" cy="18" r="10" fill="url(#accent)" />
+  <path d="M44 18h8M48 14v8" stroke="#fffaf4" stroke-width="2.6" stroke-linecap="round" />
+</svg>
