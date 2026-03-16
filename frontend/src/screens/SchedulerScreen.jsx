@@ -1,4 +1,4 @@
-import { InfoPanel, Pill, SectionCard } from "../components";
+import { Pill, SectionCard } from "../components";
 import { formatDateTime, scheduleSummary } from "../utils";
 
 export function SchedulerScreen({ scheduleForm, setScheduleForm, busy, onSave, onSendDigest, settings, mailStatus }) {
@@ -7,35 +7,15 @@ export function SchedulerScreen({ scheduleForm, setScheduleForm, busy, onSave, o
       <div className="page-header">
         <div>
           <h2>Schedule</h2>
-          <p>Set when the scraper runs and whether a notification email is sent automatically after that run.</p>
+          <p>Set when the backend runs and whether notification mail is sent automatically after each run.</p>
         </div>
         <div className="action-row">
           <Pill tone={scheduleForm?.enabled ? "success" : ""}>{scheduleSummary(scheduleForm)}</Pill>
-          <InfoPanel label="Info" title="Scheduler behavior">
-            <div className="rule-list">
-              <div className="rule-item">
-                <strong>Hourly</strong>
-                <div className="text-muted">Runs every hour using the minute from the selected time field.</div>
-              </div>
-              <div className="rule-item">
-                <strong>Daily</strong>
-                <div className="text-muted">Runs once each day at the selected time.</div>
-              </div>
-              <div className="rule-item">
-                <strong>Fortnightly</strong>
-                <div className="text-muted">Runs every 14 days at the selected time, based on the last successful or failed scheduled run.</div>
-              </div>
-              <div className="rule-item">
-                <strong>Auto-send</strong>
-                <div className="text-muted">When enabled, the digest is sent immediately after the scheduled scrape finishes.</div>
-              </div>
-            </div>
-          </InfoPanel>
         </div>
       </div>
 
       <div className="split-grid">
-        <SectionCard title="Automation Schedule" subtitle="This schedule is evaluated while the backend is running.">
+        <SectionCard title="Automation Schedule" subtitle="Evaluated while the backend is running.">
           <div className="form-grid">
             <div className="field-inline">
               <input type="checkbox" checked={!!scheduleForm?.enabled} onChange={(event) => setScheduleForm((current) => ({ ...current, enabled: event.target.checked }))} />
@@ -98,7 +78,7 @@ export function SchedulerScreen({ scheduleForm, setScheduleForm, busy, onSave, o
           </div>
         </SectionCard>
 
-        <SectionCard title="Auto-Send Scope" subtitle="What the scheduler will use when automatic notification is enabled.">
+        <SectionCard title="Auto-Send Scope" subtitle="Scope used when automatic notification is enabled.">
           <div className="drawer-meta">
             <div className="meta-pair">
               <span>Provider</span>

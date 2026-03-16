@@ -287,7 +287,7 @@ def enrich_tender_detail_if_needed(
     if merged.get("metadata", {}).get("bank_name"):
         merged["matched_watchlists"] = scraper.match_watchlists(merged, active_watchlists)
     merged["priority"] = scraper.determine_priority(merged)
-    scraper.summarize_tender(merged)
+    scraper.summarize_tender(merged, settings=active_settings, log=log_event)
     if "Central listing discovery only" in (merged.get("risk_flags") or []):
         merged["risk_flags"] = [flag for flag in merged["risk_flags"] if flag != "Central listing discovery only"]
 

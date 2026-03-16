@@ -1,4 +1,4 @@
-import { InfoPanel, SectionCard, StatCard, TenderTable } from "../components";
+import { SectionCard, StatCard, TenderTable } from "../components";
 import { daysUntil } from "../utils";
 
 function toCsvValue(value) {
@@ -69,24 +69,12 @@ export function TendersScreen({
       <div className="page-header">
         <div>
           <h2>Review Queue</h2>
-          <p>Filter the current consulting queue, export it, and review each tender in full below.</p>
+          <p>Filter the consulting queue, export the register, and review the active tenders.</p>
         </div>
         <div className="action-row">
           <button className="button-secondary" type="button" onClick={() => exportTendersCsv(tenders)}>
             Export CSV
           </button>
-          <InfoPanel label="Info" title="Queue scope">
-            <div className="rule-list">
-              <div className="rule-item">
-                <strong>Source</strong>
-                <div className="text-muted">This queue shows bank-matched consulting tenders, not the full raw crawl database.</div>
-              </div>
-              <div className="rule-item">
-                <strong>Digest selection</strong>
-                <div className="text-muted">Use `Add To Digest` in the detail panel to manually shortlist tenders for the next notification email.</div>
-              </div>
-            </div>
-          </InfoPanel>
         </div>
       </div>
 
@@ -97,7 +85,7 @@ export function TendersScreen({
         <StatCard label="Digest Shortlist" value={shortlistCount} />
       </div>
 
-      <SectionCard title="Tender Register" subtitle={`${tenders.length} records in view for ${bankScopeLabel}. Click a row to open the tender modal.`}>
+      <SectionCard title="Tender Register" subtitle={`${tenders.length} records in view for ${bankScopeLabel}.`}>
         <div className="filter-row" style={{ marginBottom: 12 }}>
           <select value={activeBankName} onChange={(event) => onBankChange(event.target.value)}>
             {bankOptions.map((option) => (

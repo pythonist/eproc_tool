@@ -14,7 +14,7 @@ import config
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
-from scraper import translate_text_to_english
+from scraper import clean_text, translate_text_to_english
 
 
 class EmailConfigurationError(RuntimeError):
@@ -390,7 +390,7 @@ def build_digest_workbook(tenders: list[dict[str, Any]]) -> bytes:
 
 def _build_plain_text(tenders: list[dict[str, Any]]) -> str:
     lines = [
-        "Tender Digest",
+        "PwC E-Procurement Digest",
         f"Generated: {datetime.now().strftime('%d %b %Y %I:%M %p')}",
         "Included: Excel tender register when enabled, plus selected PDFs within configured limits.",
         "",
@@ -423,6 +423,7 @@ def _build_plain_text(tenders: list[dict[str, Any]]) -> str:
                         f"     Document Link: {_document_link(tender) or 'N/A'}",
                         f"     Source Link: {_source_link(tender) or 'N/A'}",
                         f"     Recommendation: {_recommendation(tender)}",
+                        *_plain_text_detail_sections(tender),
                         "",
                     ]
                 )
@@ -513,6 +514,16 @@ def _detail_sections(tender: dict[str, Any]) -> list[dict[str, Any]]:
     return sections if sections else _fallback_detail_sections(tender)
 
 
+def _detail_value_html(pair: dict[str, Any], esc) -> str:
+    translated_value = translate_text_to_english(pair.get("value") or "")
+    href = str(pair.get("href") or "").strip()
+    if not href and translated_value.startswith(("http://", "https://")):
+        href = translated_value
+    if href:
+        return _link_html(href, translated_value or "open")
+    return esc(translated_value)
+
+
 def _render_detail_sections(tender: dict[str, Any], esc) -> str:
     sections = _detail_sections(tender)
     if not sections:
@@ -542,9 +553,9 @@ def _render_detail_sections(tender: dict[str, Any], esc) -> str:
                 f"""
                 <tr>
                   <td style="width:22%;padding:10px 12px;border-bottom:1px solid #E9EAEC;background:#FFF7F2;color:#7A3713;font-weight:700;font-size:12px;">{esc(pairs[0].get('label'))}</td>
-                  <td style="width:28%;padding:10px 12px;border-bottom:1px solid #E9EAEC;color:#2D2D2D;font-size:12px;line-height:1.55;">{esc(translate_text_to_english(pairs[0].get('value') or ''))}</td>
+                  <td style="width:28%;padding:10px 12px;border-bottom:1px solid #E9EAEC;color:#2D2D2D;font-size:12px;line-height:1.55;">{_detail_value_html(pairs[0], esc)}</td>
                   <td style="width:22%;padding:10px 12px;border-bottom:1px solid #E9EAEC;background:#FFF7F2;color:#7A3713;font-weight:700;font-size:12px;">{esc(pairs[1].get('label'))}</td>
-                  <td style="width:28%;padding:10px 12px;border-bottom:1px solid #E9EAEC;color:#2D2D2D;font-size:12px;line-height:1.55;">{esc(translate_text_to_english(pairs[1].get('value') or ''))}</td>
+                  <td style="width:28%;padding:10px 12px;border-bottom:1px solid #E9EAEC;color:#2D2D2D;font-size:12px;line-height:1.55;">{_detail_value_html(pairs[1], esc)}</td>
                 </tr>
                 """
             )
@@ -560,6 +571,30 @@ def _render_detail_sections(tender: dict[str, Any], esc) -> str:
             """
         )
     return "".join(blocks)
+
+
+def _plain_text_detail_sections(tender: dict[str, Any]) -> list[str]:
+    sections = _detail_sections(tender)
+    if not sections:
+        return []
+
+    lines = ["     Tender Detail Extract:"]
+    for section in sections:
+        title = str(section.get("title") or "").strip()
+        if title:
+            lines.append(f"       [{title}]")
+        for row in section.get("rows", []):
+            note = clean_text(row.get("note"))
+            if note:
+                lines.append(f"       {translate_text_to_english(note)}")
+                continue
+            for pair in row.get("pairs", []):
+                label = clean_text(pair.get("label"))
+                value = translate_text_to_english(pair.get("value") or "")
+                if not label or not value:
+                    continue
+                lines.append(f"       {label}: {value}")
+    return lines
 
 
 def _pdf_status_label(tender: dict[str, Any], *, include_attachments: bool) -> str:
@@ -620,8 +655,9 @@ def _build_html(tenders: list[dict[str, Any]], settings: dict[str, Any], *, incl
         for tender in ordered
     )
 
-    highlight_blocks = "".join(
-        f"""
+    def render_tender_block(tender: dict[str, Any]) -> str:
+        detail_sections_html = _render_detail_sections(tender, esc)
+        return f"""
         <div style="margin-top:16px;padding-top:16px;border-top:1px solid #E5E7EB;">
           <div style="font-size:15px;font-weight:700;color:#10263F;">{esc(tender.get('title'))}</div>
           <div style="margin-top:6px;color:#5B6573;font-size:13px;">{esc(_bank_name(tender))} | {esc(_tender_ask(tender))}</div>
@@ -630,18 +666,19 @@ def _build_html(tenders: list[dict[str, Any]], settings: dict[str, Any], *, incl
           <div style="margin-top:6px;color:#2D2D2D;font-size:13px;line-height:1.65;">
             <strong>Links:</strong> Document {_link_html(_document_link(tender), 'open')} | Source {_link_html(_source_link(tender), 'open')}
           </div>
+          {f'<div style="margin-top:14px;"><div style="font-size:14px;font-weight:700;color:#142434;">Tender Detail Extract</div>{detail_sections_html}</div>' if detail_sections_html else ''}
         </div>
         """
-        for tender in ordered[:5]
-    )
+
+    highlight_blocks = "".join(render_tender_block(tender) for tender in ordered)
 
     return f"""
     <html>
       <body style="margin:0;padding:14px;background:#F2F2F2;font-family:Aptos,Segoe UI,Arial,sans-serif;color:#2D2D2D;">
         <div style="max-width:1200px;margin:0 auto;background:#FFFFFF;border:1px solid #D4D4D4;">
           <div style="padding:26px 28px 22px;">
-            <div style="font-size:12px;letter-spacing:0.16em;text-transform:uppercase;color:#5B6573;">Tender Notifications</div>
-            <div style="margin-top:14px;font-size:32px;font-weight:700;color:#142434;">Bank Consulting Tender Notifications</div>
+            <div style="font-size:12px;letter-spacing:0.16em;text-transform:uppercase;color:#5B6573;">PwC E-Procurement</div>
+            <div style="margin-top:14px;font-size:32px;font-weight:700;color:#142434;">Tender Notifications Digest</div>
             <div style="margin-top:12px;color:#5B6573;font-size:14px;">Generated on {datetime.now().strftime('%d %B %Y %I:%M %p')}</div>
           </div>
           <div style="height:4px;background:#D04A02;"></div>
@@ -666,7 +703,7 @@ def _build_html(tenders: list[dict[str, Any]], settings: dict[str, Any], *, incl
               </table>
             </div>
 
-            {f'<div style="margin-top:20px;padding:18px 20px;border:1px solid #E5E7EB;background:#FFFFFF;"><div style="font-size:16px;font-weight:700;color:#142434;">Top Tender Notes</div>{highlight_blocks}</div>' if highlight_blocks else ''}
+            {f'<div style="margin-top:20px;padding:18px 20px;border:1px solid #E5E7EB;background:#FFFFFF;"><div style="font-size:16px;font-weight:700;color:#142434;">Tender Notes And Detail Extract</div>{highlight_blocks}</div>' if highlight_blocks else ''}
           </div>
         </div>
       </body>

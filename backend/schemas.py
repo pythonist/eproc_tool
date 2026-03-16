@@ -35,6 +35,9 @@ class SettingsUpdate(BaseModel):
     sender_email: str | None = None
     smtp_host: str | None = None
     smtp_port: int | None = None
+    summary_provider: str | None = None
+    ollama_base_url: str | None = None
+    ollama_model: str | None = None
     dashboard_url: str | None = None
     selected_bank_names: list[str] | None = None
     custom_bank_catalog: list[BankCatalogEntry] | None = None

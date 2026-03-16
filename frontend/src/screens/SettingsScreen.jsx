@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 
-import { Pill, SectionCard } from "../components";
+import { Pill, SectionCard, StatCard } from "../components";
 
 const SMTP_PROVIDER_DEFAULTS = {
   gmail: { host: "smtp.gmail.com", port: 587 },
@@ -97,27 +97,15 @@ export function SettingsScreen({ settingsForm, setSettingsForm, bankCatalog, bus
       <div className="page-header">
         <div>
           <h2>Settings</h2>
-          <p>Keep crawl rules compact, manage the live bank catalog, and define which banks scheduled runs should track.</p>
+          <p>Configure crawl rules, sender defaults, and scheduled bank scope.</p>
         </div>
       </div>
 
       <div className="grid-4">
-        <div className="rule-item">
-          <strong>{bankCatalog.length}</strong>
-          <div className="text-muted">Banks in catalog</div>
-        </div>
-        <div className="rule-item">
-          <strong>{selectedBankNames.length || "All"}</strong>
-          <div className="text-muted">Scheduled bank scope</div>
-        </div>
-        <div className="rule-item">
-          <strong>{customBanks.length}</strong>
-          <div className="text-muted">Custom banks added</div>
-        </div>
-        <div className="rule-item">
-          <strong>{settingsForm?.central_batch_size || 25}</strong>
-          <div className="text-muted">Central batch size</div>
-        </div>
+        <StatCard label="Banks In Catalog" value={bankCatalog.length} />
+        <StatCard label="Scheduled Scope" value={selectedBankNames.length || "All"} />
+        <StatCard label="Custom Banks" value={customBanks.length} />
+        <StatCard label="Batch Size" value={settingsForm?.central_batch_size || 25} />
       </div>
 
       <div className="grid-2">
@@ -201,6 +189,29 @@ export function SettingsScreen({ settingsForm, setSettingsForm, bankCatalog, bus
             <label>Strategic Keywords</label>
             <textarea value={settingsForm?.strategic_keywords_text || ""} onChange={(event) => setSettingsForm((current) => ({ ...current, strategic_keywords_text: event.target.value }))} />
           </div>
+        </div>
+      </SectionCard>
+
+      <SectionCard title="PDF Summary Engine" subtitle="Choose how stored PDF summaries are generated before they are reused in mail and review screens.">
+        <div className="form-grid">
+          <div className="field">
+            <label>Summary Provider</label>
+            <select value={settingsForm?.summary_provider || "extractive"} onChange={(event) => setSettingsForm((current) => ({ ...current, summary_provider: event.target.value }))}>
+              <option value="extractive">Built-in Extractive</option>
+              <option value="ollama">Ollama Local Model</option>
+            </select>
+          </div>
+          <div className="field">
+            <label>Ollama Base URL</label>
+            <input value={settingsForm?.ollama_base_url || ""} onChange={(event) => setSettingsForm((current) => ({ ...current, ollama_base_url: event.target.value }))} placeholder="http://127.0.0.1:11434" />
+          </div>
+          <div className="field">
+            <label>Ollama Model</label>
+            <input value={settingsForm?.ollama_model || ""} onChange={(event) => setSettingsForm((current) => ({ ...current, ollama_model: event.target.value }))} placeholder="llama3.2:3b" />
+          </div>
+        </div>
+        <div className="text-muted" style={{ marginTop: 14 }}>
+          Built-in summaries are fast and free. Ollama runs locally, stores the generated summary in the tender record, and reuses it in email until the source document text changes.
         </div>
       </SectionCard>
 

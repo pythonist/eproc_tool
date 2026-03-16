@@ -76,40 +76,41 @@ const TAB_ICONS = {
   logs: HistoryRounded,
   settings: SettingsRounded,
 };
+const BRAND_MARK_SRC = "/pwc-mark.png";
 
 function toneSx(tone = "") {
   if (tone === "accent") {
     return {
-      bgcolor: "rgba(181, 71, 8, 0.12)",
-      color: "primary.dark",
-      borderColor: "rgba(181, 71, 8, 0.18)",
+      bgcolor: "rgba(208, 74, 2, 0.10)",
+      color: "#8A3300",
+      borderColor: "rgba(208, 74, 2, 0.16)",
     };
   }
   if (tone === "warning") {
     return {
-      bgcolor: "rgba(180, 83, 9, 0.12)",
-      color: "warning.main",
-      borderColor: "rgba(180, 83, 9, 0.2)",
+      bgcolor: "rgba(221, 122, 1, 0.10)",
+      color: "#8C4B02",
+      borderColor: "rgba(221, 122, 1, 0.16)",
     };
   }
   if (tone === "success") {
     return {
-      bgcolor: "rgba(29, 106, 82, 0.12)",
-      color: "success.main",
-      borderColor: "rgba(29, 106, 82, 0.18)",
+      bgcolor: "rgba(46, 132, 74, 0.10)",
+      color: "#2E844A",
+      borderColor: "rgba(46, 132, 74, 0.16)",
     };
   }
   if (tone === "danger") {
     return {
-      bgcolor: "rgba(180, 35, 24, 0.1)",
-      color: "error.main",
-      borderColor: "rgba(180, 35, 24, 0.16)",
+      bgcolor: "rgba(186, 5, 23, 0.08)",
+      color: "#BA0517",
+      borderColor: "rgba(186, 5, 23, 0.14)",
     };
   }
   return {
-    bgcolor: "rgba(31, 41, 55, 0.05)",
-    color: "text.secondary",
-    borderColor: "rgba(31, 41, 55, 0.08)",
+    bgcolor: "#F5F2EC",
+    color: "#5F6570",
+    borderColor: "#E3DBCF",
   };
 }
 
@@ -268,12 +269,12 @@ export function Pill({ tone = "", children }) {
 
 export function StatCard({ label, value, meta }) {
   return (
-    <Card sx={{ height: "100%" }}>
-      <CardContent sx={{ display: "grid", gap: 0.75 }}>
-        <Typography variant="overline" sx={{ color: "text.secondary", letterSpacing: "0.12em" }}>
+    <Card className="stat-card-shell" sx={{ height: "100%" }}>
+      <CardContent sx={{ display: "grid", gap: 0.75, p: { xs: 2, md: 2.25 } }}>
+        <Typography variant="overline" className="card-kicker" sx={{ color: "text.secondary", letterSpacing: "0.12em" }}>
           {label}
         </Typography>
-        <Typography variant="h4" sx={{ fontSize: { xs: 28, md: 34 } }}>
+        <Typography variant="h4" sx={{ fontSize: { xs: 28, md: 34 }, color: "secondary.dark" }}>
           {value}
         </Typography>
         {meta ? (
@@ -299,7 +300,7 @@ export function SectionCard({ title, subtitle, actions, children }) {
               </Typography>
             ) : null}
           </Box>
-          {actions ? <Box sx={{ flexShrink: 0 }}>{actions}</Box> : null}
+          {actions ? <Box className="section-heading-actions" sx={{ flexShrink: 0 }}>{actions}</Box> : null}
         </Box>
         {children}
       </CardContent>
@@ -313,12 +314,12 @@ export function InfoPanel({ label = "Info", title, children }) {
       disableGutters
       elevation={0}
       sx={{
-        border: "1px solid rgba(31, 41, 55, 0.08)",
-        borderRadius: "10px !important",
+        border: "1px solid #DFD8CF",
+        borderRadius: "6px !important",
         bgcolor: "common.white",
         "&:before": { display: "none" },
         "&.Mui-expanded": {
-          borderRadius: "10px !important",
+          borderRadius: "6px !important",
         },
       }}
     >
@@ -357,21 +358,26 @@ export function Topbar({
 }) {
   return (
     <AppBar position="sticky" color="transparent" elevation={0} className="topbar">
-      <Box sx={{ px: { xs: 2, md: 3 }, pt: 2, pb: 1.25 }}>
-        <Stack direction={{ xs: "column", lg: "row" }} spacing={2} justifyContent="space-between">
-          <Box sx={{ minWidth: 0 }}>
-            <Typography variant="overline" sx={{ letterSpacing: "0.18em", color: "primary.main", fontWeight: 800 }}>
-              Tender Workspace
-            </Typography>
-            <Typography variant="h4" sx={{ mt: 0.5, fontSize: { xs: 24, md: 30 } }}>
-              Banking Procurement Desk
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75, maxWidth: 720 }}>
-              Track latest tenders, open sectioned tender details in modals, and send structured notifications without relying on stale portal sessions.
+      <Box sx={{ px: { xs: 2, md: 3 }, py: { xs: 2, md: 2.5 } }} className="topbar-main-shell">
+        <Box className="topbar-grid">
+          <Box sx={{ minWidth: 0 }} className="topbar-brand-block">
+            <Box className="brand-lockup">
+              <img className="brand-mark" src={BRAND_MARK_SRC} alt="PwC mark" />
+              <Box sx={{ minWidth: 0 }}>
+                <Typography variant="overline" className="topbar-kicker" sx={{ letterSpacing: "0.18em", color: "primary.main", fontWeight: 800 }}>
+                  PwC E-Procurement
+                </Typography>
+                <Typography variant="h4" sx={{ mt: 0.5, fontSize: { xs: 23, md: 30 }, color: "secondary.main" }}>
+                  Bank Tender Operations
+                </Typography>
+              </Box>
+            </Box>
+            <Typography variant="body2" className="topbar-description" sx={{ mt: 0.85, maxWidth: 620, color: "text.secondary" }}>
+              Crawl, review, shortlist, and dispatch from one structured workspace.
             </Typography>
           </Box>
 
-          <Stack direction={{ xs: "column", sm: "row" }} spacing={1.25} alignItems={{ xs: "stretch", sm: "center" }}>
+          <Stack direction={{ xs: "column", sm: "row" }} spacing={1.25} alignItems={{ xs: "stretch", sm: "center" }} className="topbar-controls">
             <TextField
               size="small"
               value={search}
@@ -383,8 +389,8 @@ export function Topbar({
               sx={{
                 minWidth: { xs: "100%", sm: 280, md: 340 },
                 "& .MuiOutlinedInput-root": {
-                  bgcolor: "rgba(255,255,255,0.9)",
-                  borderRadius: "12px",
+                  bgcolor: "#FFFFFF",
+                  borderRadius: "10px",
                 },
               }}
             />
@@ -393,8 +399,8 @@ export function Topbar({
                 value={activeBankName}
                 onChange={(event) => onBankChange(event.target.value)}
                 sx={{
-                  bgcolor: "rgba(255,255,255,0.9)",
-                  borderRadius: "12px",
+                  bgcolor: "#FFFFFF",
+                  borderRadius: "10px",
                 }}
               >
                 {bankOptions.map((option) => (
@@ -405,24 +411,19 @@ export function Topbar({
               </Select>
             </FormControl>
           </Stack>
-        </Stack>
-
-        <Stack direction={{ xs: "column", xl: "row" }} spacing={1.25} sx={{ mt: 1.75 }}>
-          <Pill tone="accent">Last sync: {latestRun?.finished_at ? formatDateTime(latestRun.finished_at) : "Pending"}</Pill>
-          <Pill tone={scrapeState?.running ? "warning" : "success"}>{scrapeState?.running ? "Scrape running" : "Idle"}</Pill>
-          <Pill tone="success">Schedule: {scheduleSummary(schedule)}</Pill>
-        </Stack>
-      </Box>
-
-      <Box sx={{ px: { xs: 1, md: 2 }, pb: 1.5 }} className="topbar-nav-shell">
-        <Stack direction={{ xs: "column", lg: "row" }} spacing={1} alignItems={{ xs: "stretch", lg: "center" }} justifyContent="space-between">
+        </Box>
+        <Box className="topbar-tabs-row">
           <Tabs
             value={activeTab}
             onChange={(_, value) => onTabChange(value)}
             variant="scrollable"
             scrollButtons="auto"
             sx={{
+              minHeight: 0,
               "& .MuiTabs-indicator": { display: "none" },
+              "& .MuiTabs-flexContainer": {
+                gap: "10px",
+              },
             }}
           >
             {TABS.map((tab) => {
@@ -435,17 +436,31 @@ export function Topbar({
                   icon={<Icon fontSize="small" />}
                   iconPosition="start"
                   label={tab.label}
+                  disableRipple
                   sx={{
-                    border: "1px solid rgba(31, 41, 55, 0.08)",
-                    bgcolor: selected ? "rgba(181, 71, 8, 0.12)" : "rgba(255,255,255,0.7)",
-                    color: selected ? "primary.dark" : "text.secondary",
+                    border: "1px solid rgba(223, 216, 207, 0.95)",
+                    borderRadius: "999px",
+                    bgcolor: selected ? "#FFFFFF" : "transparent",
+                    color: selected ? "#B53F02" : "#5C544B",
                     fontWeight: 800,
+                    minHeight: 40,
+                    minWidth: 0,
+                    px: 1.4,
+                    boxShadow: selected ? "0 6px 18px rgba(24, 24, 24, 0.05)" : "none",
+                    "&:hover": {
+                      bgcolor: "#FFF8F1",
+                    },
                   }}
                 />
               );
             })}
           </Tabs>
-        </Stack>
+          <Box className="topbar-status-row">
+            <Pill tone="accent">Last sync {latestRun?.finished_at ? formatDateTime(latestRun.finished_at) : "Pending"}</Pill>
+            <Pill tone={scrapeState?.running ? "warning" : "success"}>{scrapeState?.running ? "Scrape running" : "Scrape idle"}</Pill>
+            <Pill tone={schedule?.enabled ? "success" : ""}>{scheduleSummary(schedule)}</Pill>
+          </Box>
+        </Box>
       </Box>
     </AppBar>
   );
@@ -850,8 +865,14 @@ function DetailDrawerBody({ tender, statuses, onUpdateWorkflow, saving, onToggle
 
 export function TenderDetailDialog({ open, tender, statuses, saving, onClose, onUpdateWorkflow, onToggleDigest, onOpenDocuments }) {
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="lg" PaperProps={{ sx: { borderRadius: "16px", overflow: "hidden" } }}>
-      <DialogTitle sx={{ px: 3, py: 2, borderBottom: "1px solid rgba(31, 41, 55, 0.08)" }}>
+    <Dialog
+      open={open}
+      onClose={onClose}
+      fullWidth
+      maxWidth="lg"
+      PaperProps={{ sx: { borderRadius: "18px", overflow: "hidden", border: "1px solid #DFD8CF", boxShadow: "0 28px 64px rgba(24, 24, 24, 0.18)" } }}
+    >
+      <DialogTitle sx={{ px: 3, py: 2.25, background: "linear-gradient(180deg, #FFF7F2 0%, #FFFFFF 100%)", borderBottom: "1px solid #E5DED6" }}>
         <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={2}>
           <Box>
             <Typography variant="overline" sx={{ color: "primary.main", letterSpacing: "0.16em", fontWeight: 800 }}>
@@ -861,12 +882,12 @@ export function TenderDetailDialog({ open, tender, statuses, saving, onClose, on
               {tender?.title || "Tender"}
             </Typography>
           </Box>
-          <IconButton onClick={onClose}>
+          <IconButton onClick={onClose} sx={{ border: "1px solid rgba(208, 74, 2, 0.18)", bgcolor: "#FFF2E8", "&:hover": { bgcolor: "#FFE7D6" } }}>
             <CloseRounded />
           </IconButton>
         </Stack>
       </DialogTitle>
-      <DialogContent dividers sx={{ p: 3, bgcolor: "#f8f7f4" }}>
+      <DialogContent dividers sx={{ p: 3, bgcolor: "#F6F3EF" }}>
         {tender ? (
           <TenderDetailPanel
             tender={tender}
@@ -890,8 +911,14 @@ export function TenderDocumentDialog({ open, tender, onClose }) {
   const documentInsights = parsedDocuments.filter((item) => item.summary).slice(0, 6);
 
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="lg" PaperProps={{ sx: { borderRadius: "16px", overflow: "hidden" } }}>
-      <DialogTitle sx={{ px: 3, py: 2, borderBottom: "1px solid rgba(31, 41, 55, 0.08)" }}>
+    <Dialog
+      open={open}
+      onClose={onClose}
+      fullWidth
+      maxWidth="lg"
+      PaperProps={{ sx: { borderRadius: "18px", overflow: "hidden", border: "1px solid #DFD8CF", boxShadow: "0 28px 64px rgba(24, 24, 24, 0.18)" } }}
+    >
+      <DialogTitle sx={{ px: 3, py: 2.25, background: "linear-gradient(180deg, #FFF7F2 0%, #FFFFFF 100%)", borderBottom: "1px solid #E5DED6" }}>
         <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={2}>
           <Box>
             <Typography variant="overline" sx={{ color: "primary.main", letterSpacing: "0.16em", fontWeight: 800 }}>
@@ -901,12 +928,12 @@ export function TenderDocumentDialog({ open, tender, onClose }) {
               {tender?.title || "Tender"}
             </Typography>
           </Box>
-          <IconButton onClick={onClose}>
+          <IconButton onClick={onClose} sx={{ border: "1px solid rgba(208, 74, 2, 0.18)", bgcolor: "#FFF2E8", "&:hover": { bgcolor: "#FFE7D6" } }}>
             <CloseRounded />
           </IconButton>
         </Stack>
       </DialogTitle>
-      <DialogContent dividers sx={{ p: 3, bgcolor: "#f8f7f4" }}>
+      <DialogContent dividers sx={{ p: 3, bgcolor: "#F6F3EF" }}>
         {tender ? (
           <div className="grid-2">
             <div className="compact-stack">
@@ -967,7 +994,7 @@ export function TenderDocumentDialog({ open, tender, onClose }) {
           <Box className="empty-state">Loading tender documents...</Box>
         )}
       </DialogContent>
-      <DialogActions sx={{ px: 3, py: 2 }}>
+      <DialogActions sx={{ px: 3, py: 2, borderTop: "1px solid #E5DED6", bgcolor: "#FFFFFF" }}>
         <Button onClick={onClose}>Close</Button>
       </DialogActions>
     </Dialog>

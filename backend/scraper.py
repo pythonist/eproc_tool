@@ -221,6 +221,13 @@ SUMMARY_PRIORITY_TERMS = {
     "system",
     "turnover",
 }
+OLLAMA_SUMMARY_PROMPT = (
+    "You are preparing an internal procurement note from tender text. "
+    "Write a concise plain-English summary in at most 120 words. "
+    "Cover the requested scope first, then bidder eligibility or experience cues if explicit, "
+    "then commercial or date signals only if they are clearly stated. "
+    "Do not invent missing values and do not use markdown or bullets."
+)
 
 
 def clean_text(value: str | None) -> str:
@@ -761,6 +768,56 @@ def _summarize_document_text(text: str) -> str:
         and "........" not in line
     ]
     return translate_text_to_english(" ".join(filtered_lines[:4]))[:900]
+
+
+def _summary_provider_settings(settings: dict[str, Any] | None = None) -> tuple[str, str, str]:
+    active_settings = settings or {}
+    provider = clean_text(str(active_settings.get("summary_provider") or config.SUMMARY_PROVIDER)).lower() or "extractive"
+    base_url = str(active_settings.get("ollama_base_url") or config.OLLAMA_BASE_URL).strip().rstrip("/")
+    model = str(active_settings.get("ollama_model") or config.OLLAMA_MODEL).strip()
+    return provider, base_url, model
+
+
+def _summary_source_hash(provider: str, model: str, source_text: str) -> str:
+    payload = f"{provider}|{model}|{clean_text(source_text)}"
+    return hashlib.sha1(payload.encode("utf-8")).hexdigest()
+
+
+def _should_use_ollama_summary(source_text: str, settings: dict[str, Any] | None = None) -> bool:
+    provider, base_url, model = _summary_provider_settings(settings)
+    return provider == "ollama" and bool(base_url and model and len(clean_text(source_text)) >= 800)
+
+
+def _summarize_with_ollama(tender: dict[str, Any], source_text: str, settings: dict[str, Any] | None = None) -> str:
+    _, base_url, model = _summary_provider_settings(settings)
+    prompt = "\n".join(
+        [
+            OLLAMA_SUMMARY_PROMPT,
+            f"Tender title: {clean_text(tender.get('title')) or 'N/A'}",
+            f"Organisation: {clean_text(tender.get('organization')) or 'N/A'}",
+            "Tender text:",
+            clean_text(source_text)[:12000],
+        ]
+    )
+    response = requests.post(
+        f"{base_url}/api/generate",
+        json={
+            "model": model,
+            "prompt": prompt,
+            "stream": False,
+            "options": {
+                "temperature": 0.1,
+            },
+        },
+        timeout=config.OLLAMA_TIMEOUT_SECONDS,
+    )
+    response.raise_for_status()
+    payload = response.json()
+    result = clean_text(payload.get("response") or "")
+    result = re.sub(r"^summary\s*:\s*", "", result, flags=re.IGNORECASE)
+    if not result:
+        raise RuntimeError("Ollama returned an empty summary.")
+    return translate_text_to_english(result)[:900]
 
 
 def _safe_document_name(link_text: str, url: str) -> str:
@@ -1629,13 +1686,26 @@ def match_watchlists(tender: dict[str, Any], watchlists: list[dict[str, Any]]) -
     return matched
 
 
-def summarize_tender(tender: dict[str, Any]) -> None:
+def summarize_tender(
+    tender: dict[str, Any],
+    settings: dict[str, Any] | None = None,
+    *,
+    log: Callable[[str, str, dict[str, Any] | None], None] | None = None,
+) -> None:
     supporting_text = clean_text(tender.get("_supporting_text"))
     primary_document_summary = translate_text_to_english(clean_text(tender.get("_primary_document_summary")))
     work_description = translate_text_to_english(clean_text(tender.get("work_description")))
     title = translate_text_to_english(clean_text(tender.get("title")))
     organization = clean_text(tender.get("organization"))
     deadline = tender.get("closing_at")
+    metadata = tender.get("metadata")
+    if not isinstance(metadata, dict):
+        metadata = {}
+        tender["metadata"] = metadata
+    summary_engine = metadata.get("summary_engine")
+    if not isinstance(summary_engine, dict):
+        summary_engine = {}
+        metadata["summary_engine"] = summary_engine
 
     scope_summary = work_description or _section_excerpt(supporting_text, ["scope", "work description", "objective", "services"])
     eligibility_summary = _section_excerpt(
@@ -1643,7 +1713,59 @@ def summarize_tender(tender: dict[str, Any]) -> None:
         ["eligibility", "pre qualification", "pre-qualification", "turnover", "experience", "bidder"],
         fallback="Eligibility terms were not clearly extracted from the available document.",
     )
-    pdf_summary = primary_document_summary or _summarize_document_text(supporting_text)
+    pdf_summary_source = clean_text(" ".join(part for part in [supporting_text, work_description] if part))
+    requested_provider, _, requested_model = _summary_provider_settings(settings)
+    requested_hash = _summary_source_hash(requested_provider, requested_model, pdf_summary_source) if pdf_summary_source else ""
+    existing_pdf_summary = translate_text_to_english(clean_text(tender.get("pdf_summary")))
+    pdf_summary = ""
+
+    if (
+        requested_provider == "ollama"
+        and requested_hash
+        and summary_engine.get("provider") == "ollama"
+        and summary_engine.get("pdf_summary_source_hash") == requested_hash
+        and existing_pdf_summary
+    ):
+        pdf_summary = existing_pdf_summary
+    elif _should_use_ollama_summary(pdf_summary_source, settings=settings):
+        try:
+            pdf_summary = _summarize_with_ollama(tender, pdf_summary_source, settings=settings)
+            summary_engine.update(
+                {
+                    "provider": "ollama",
+                    "model": requested_model,
+                    "pdf_summary_source_hash": requested_hash,
+                    "generated_at": datetime.now().replace(microsecond=0).isoformat(),
+                    "requested_provider": requested_provider,
+                }
+            )
+        except Exception as exc:  # noqa: BLE001
+            summary_engine.update(
+                {
+                    "provider": "extractive",
+                    "model": "",
+                    "requested_provider": requested_provider,
+                    "last_error": clean_text(str(exc))[:240],
+                }
+            )
+            if log is not None:
+                log(
+                    "summary",
+                    "Ollama summary failed; using extractive fallback",
+                    {"title": tender.get("title"), "model": requested_model, "error": str(exc)},
+                )
+
+    if not pdf_summary:
+        pdf_summary = primary_document_summary or _summarize_document_text(supporting_text)
+        summary_engine.update(
+            {
+                "provider": "extractive",
+                "model": "",
+                "pdf_summary_source_hash": requested_hash,
+                "generated_at": datetime.now().replace(microsecond=0).isoformat(),
+                "requested_provider": requested_provider,
+            }
+        )
 
     short_line = f"{organization} issued a {tender.get('tender_category') or 'tender'} for {title.lower()}."
     if deadline:
@@ -1870,7 +1992,7 @@ def collect_bank_tenders(
             tender["primary_document_name"] = (primary_document or {}).get("name")
             tender["metadata"] = metadata
             tender["priority"] = determine_priority(tender)
-            summarize_tender(tender)
+            summarize_tender(tender, settings=settings, log=log)
             tender["matched_watchlists"] = match_watchlists(tender, watchlists)
             tender["source_hash"] = stable_hash(
                 {

@@ -4,36 +4,36 @@ export const appTheme = createTheme({
   palette: {
     mode: "light",
     primary: {
-      main: "#B54708",
-      dark: "#8A3406",
-      light: "#F5D7BF",
+      main: "#D04A02",
+      dark: "#A53A00",
+      light: "#FFF5EC",
     },
     secondary: {
-      main: "#1E3A5F",
-      dark: "#13263F",
-      light: "#D5E3F3",
+      main: "#26231F",
+      dark: "#181512",
+      light: "#F4EFE8",
     },
     success: {
-      main: "#1D6A52",
+      main: "#2E844A",
     },
     warning: {
-      main: "#B45309",
+      main: "#DD7A01",
     },
     error: {
-      main: "#B42318",
+      main: "#BA0517",
     },
     background: {
-      default: "#F3F4F6",
-      paper: "#FFFFFF",
+      default: "#F6F2EC",
+      paper: "#FFFEFC",
     },
     text: {
-      primary: "#1F2937",
-      secondary: "#667085",
+      primary: "#181818",
+      secondary: "#6B7280",
     },
-    divider: "rgba(15, 23, 42, 0.10)",
+    divider: "#DFD8CF",
   },
   shape: {
-    borderRadius: 8,
+    borderRadius: 14,
   },
   typography: {
     fontFamily: '"Manrope", "Segoe UI Variable", "Segoe UI", sans-serif',
@@ -66,12 +66,12 @@ export const appTheme = createTheme({
     MuiAppBar: {
       styleOverrides: {
         root: {
-          backgroundColor: "#F8FAFC",
+          backgroundColor: "rgba(246, 242, 236, 0.88)",
           backgroundImage: "none",
-          color: "#1F2937",
+          color: "#181818",
           boxShadow: "none",
-          backdropFilter: "none",
-          borderBottom: "1px solid rgba(15, 23, 42, 0.08)",
+          backdropFilter: "blur(16px)",
+          borderBottom: "1px solid rgba(45, 45, 45, 0.08)",
         },
       },
     },
@@ -85,9 +85,9 @@ export const appTheme = createTheme({
     MuiCard: {
       styleOverrides: {
         root: {
-          border: "1px solid rgba(15, 23, 42, 0.08)",
-          boxShadow: "0 1px 2px rgba(15, 23, 42, 0.05)",
-          backgroundColor: "#FFFFFF",
+          border: "1px solid rgba(223, 216, 207, 0.92)",
+          boxShadow: "0 10px 24px rgba(24, 24, 24, 0.04)",
+          backgroundColor: "#FFFEFC",
           backgroundImage: "none",
         },
       },
@@ -98,15 +98,40 @@ export const appTheme = createTheme({
       },
       styleOverrides: {
         root: {
-          borderRadius: 8,
-          paddingInline: 16,
+          borderRadius: 12,
+          paddingInline: 18,
+          fontWeight: 700,
+          minHeight: 44,
+        },
+        containedPrimary: {
+          backgroundImage: "none",
+          backgroundColor: "#D04A02",
+          color: "#FFFFFF",
+          boxShadow: "0 8px 18px rgba(208, 74, 2, 0.16)",
+          "&:hover": {
+            backgroundImage: "none",
+            backgroundColor: "#B53F02",
+            boxShadow: "0 10px 20px rgba(208, 74, 2, 0.18)",
+          },
+        },
+        outlined: {
+          backgroundColor: "#FFFFFF",
+          color: "#B53F02",
+          borderColor: "rgba(208, 74, 2, 0.20)",
+          "&:hover": {
+            borderColor: "#D04A02",
+            backgroundColor: "#FFF8F1",
+          },
+        },
+        text: {
+          color: "#B53F02",
         },
       },
     },
     MuiChip: {
       styleOverrides: {
         root: {
-          borderRadius: 8,
+          borderRadius: 999,
           fontWeight: 700,
         },
       },
@@ -114,9 +139,9 @@ export const appTheme = createTheme({
     MuiTab: {
       styleOverrides: {
         root: {
-          minHeight: 46,
-          borderRadius: 8,
-          marginRight: 6,
+          minHeight: 40,
+          borderRadius: 999,
+          marginRight: 0,
           minWidth: 0,
         },
       },
@@ -124,7 +149,7 @@ export const appTheme = createTheme({
     MuiOutlinedInput: {
       styleOverrides: {
         root: {
-          borderRadius: 8,
+          borderRadius: 12,
           backgroundColor: "#FFFFFF",
         },
       },
@@ -133,8 +158,16 @@ export const appTheme = createTheme({
       styleOverrides: {
         head: {
           fontWeight: 800,
-          color: "#4B5563",
-          backgroundColor: "#F8FAFC",
+          color: "#6B7280",
+          backgroundColor: "#F8F5F2",
+        },
+      },
+    },
+    MuiDialog: {
+      styleOverrides: {
+        paper: {
+          backgroundColor: "#FFFFFF",
+          backgroundImage: "none",
         },
       },
     },

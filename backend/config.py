@@ -68,6 +68,10 @@ SMTP_USERNAME = os.getenv("EPROC_SMTP_USERNAME", "").strip()
 SMTP_PASSWORD = os.getenv("EPROC_SMTP_PASSWORD", "").strip()
 SMTP_FROM = os.getenv("EPROC_SMTP_FROM", SMTP_USERNAME).strip()
 DASHBOARD_URL = os.getenv("EPROC_DASHBOARD_URL", "").strip()
+SUMMARY_PROVIDER = os.getenv("EPROC_SUMMARY_PROVIDER", "extractive").strip().lower()
+OLLAMA_BASE_URL = os.getenv("EPROC_OLLAMA_URL", "http://127.0.0.1:11434").strip().rstrip("/")
+OLLAMA_MODEL = os.getenv("EPROC_OLLAMA_MODEL", "").strip()
+OLLAMA_TIMEOUT_SECONDS = _env_int("EPROC_OLLAMA_TIMEOUT_SECONDS", 90)
 
 REQUEST_TIMEOUT_SECONDS = _env_int("EPROC_REQUEST_TIMEOUT_SECONDS", 30)
 REQUEST_DELAY_SECONDS = _env_float("EPROC_REQUEST_DELAY_SECONDS", 0.35)
@@ -411,6 +415,9 @@ DEFAULT_SETTINGS = {
     "sender_email": SMTP_FROM,
     "smtp_host": SMTP_HOST,
     "smtp_port": SMTP_PORT,
+    "summary_provider": SUMMARY_PROVIDER,
+    "ollama_base_url": OLLAMA_BASE_URL,
+    "ollama_model": OLLAMA_MODEL,
     "dashboard_url": DASHBOARD_URL,
     "selected_bank_names": [],
     "custom_bank_catalog": [],

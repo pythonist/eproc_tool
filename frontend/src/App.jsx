@@ -80,6 +80,9 @@ export default function App() {
   const [databasePage, setDatabasePage] = useState(1);
   const [settingsForm, setSettingsForm] = useState(null);
   const [scheduleForm, setScheduleForm] = useState(null);
+  const [manualSendAfterRun, setManualSendAfterRun] = useState(false);
+  const [dispatchPreview, setDispatchPreview] = useState(null);
+  const [dispatchPreviewLoading, setDispatchPreviewLoading] = useState(false);
   const [recipientForm, setRecipientForm] = useState(DEFAULT_RECIPIENT_FORM);
   const [watchlistForm, setWatchlistForm] = useState(DEFAULT_WATCHLIST_FORM);
   const deferredSearch = useDeferredValue(search);
@@ -273,6 +276,26 @@ export default function App() {
     const shortlisted = bankScopedItems.filter((item) => item.digest_selected);
     return shortlisted.length ? shortlisted : bankScopedItems;
   }, [bankMappedTenders, digestBankNames]);
+  const digestScopeKey = useMemo(() => digestBankNames.join("|"), [digestBankNames]);
+
+  const loadDispatchPreview = async (selectedBankNames = digestBankNames) => {
+    setDispatchPreviewLoading(true);
+    try {
+      const preview = await api.getDispatchPreview({ selected_bank_names: selectedBankNames });
+      setDispatchPreview(preview);
+    } catch (error) {
+      show(error.message);
+    } finally {
+      setDispatchPreviewLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab !== "mail") {
+      return;
+    }
+    loadDispatchPreview(digestBankNames);
+  }, [activeTab, digestScopeKey, tenders, scheduleForm?.attach_documents]);
 
   const bankScopeLabel = useMemo(() => {
     if (activeBankName !== ALL_BANKS_VALUE) {
@@ -302,7 +325,7 @@ export default function App() {
   const handleOpenDocumentDialog = () => setDocumentModalOpen(true);
   const handleCloseDocumentDialog = () => setDocumentModalOpen(false);
 
-  const handleRunScrape = async (mode, { resetCheckpoint = false, browserVisible = null } = {}) => {
+  const handleRunScrape = async (mode, { resetCheckpoint = false, browserVisible = null, sendEmailAfter = manualSendAfterRun } = {}) => {
     setBusy(true);
     try {
       const payload = {
@@ -310,17 +333,17 @@ export default function App() {
         reset_checkpoint: resetCheckpoint,
         browser_visible: browserVisible,
         selected_bank_names: activeBankName === ALL_BANKS_VALUE ? [] : [activeBankName],
-        send_email_after: false,
+        send_email_after: !!sendEmailAfter,
       };
       await api.runScrape(payload);
       if (mode === "central-batch") {
         show(
-          `Central batch crawl started ${resetCheckpoint ? "from page 1" : "from the saved checkpoint"}${browserVisible ? " with a visible Selenium browser." : "."} Bank enrichment will use ${activeBankName === ALL_BANKS_VALUE ? bankScopeLabel : activeBankName}.`
+          `Quick central refresh started${browserVisible ? " with a visible Selenium browser." : "."} It will scan the CPPP central listing from page 1, stop after stale known pages, and then refresh bank detail coverage for ${activeBankName === ALL_BANKS_VALUE ? bankScopeLabel : activeBankName}.${sendEmailAfter ? " A notification digest will be attempted after the run completes." : ""}`
         );
       } else if (mode === "central-full") {
-        show(`Full central crawl across all CPPP pages started${browserVisible ? " with a visible Selenium browser." : "."} Bank enrichment will use ${activeBankName === ALL_BANKS_VALUE ? bankScopeLabel : activeBankName}.`);
+        show(`Full central rescan started${browserVisible ? " with a visible Selenium browser." : "."} It will scan every available CPPP page before refreshing bank detail coverage for ${activeBankName === ALL_BANKS_VALUE ? bankScopeLabel : activeBankName}.${sendEmailAfter ? " A notification digest will be attempted after the run completes." : ""}`);
       } else {
-        show(`Bank enrichment started for ${activeBankName === ALL_BANKS_VALUE ? "all configured banks" : activeBankName}.`);
+        show(`Bank detail refresh started for ${activeBankName === ALL_BANKS_VALUE ? "all configured banks" : activeBankName}.${sendEmailAfter ? " A notification digest will be attempted after the run completes." : ""}`);
       }
       await loadAll();
     } catch (error) {
@@ -339,6 +362,22 @@ export default function App() {
       });
       show("Notification email sent.");
       await loadAll();
+    } catch (error) {
+      show(error.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleClearDigestShortlist = async () => {
+    setBusy(true);
+    try {
+      await api.saveSettings({ digest_selected_uids: [] });
+      show("Digest shortlist cleared. Automatic dispatch rules are active again.");
+      await loadAll();
+      if (activeTab === "database") {
+        await loadDatabasePage();
+      }
     } catch (error) {
       show(error.message);
     } finally {
@@ -404,6 +443,9 @@ export default function App() {
         sender_email: settingsForm.sender_email,
         smtp_host: (settingsForm.smtp_host || "").trim(),
         smtp_port: Number(settingsForm.smtp_port) || 587,
+        summary_provider: settingsForm.summary_provider || "extractive",
+        ollama_base_url: (settingsForm.ollama_base_url || "").trim(),
+        ollama_model: (settingsForm.ollama_model || "").trim(),
         selected_bank_names: settingsForm.selected_bank_names || [],
       });
       show("Settings saved.");
@@ -518,9 +560,11 @@ export default function App() {
           databaseOverview={bootstrap?.database_overview}
           settings={settingsForm}
           busy={busy}
+          sendEmailAfterRun={manualSendAfterRun}
+          onToggleSendEmailAfterRun={setManualSendAfterRun}
+          mailStatus={bootstrap?.mail_status}
           onRunCentralScrape={() => handleRunScrape("central-batch")}
           onRunCentralScrapeLive={() => handleRunScrape("central-batch", { browserVisible: true })}
-          onResetAndRunCentralScrape={() => handleRunScrape("central-batch", { resetCheckpoint: true })}
           onRunFullCentralScrape={() => handleRunScrape("central-full", { resetCheckpoint: true })}
           onRunFullCentralScrapeLive={() => handleRunScrape("central-full", { resetCheckpoint: true, browserVisible: true })}
           onRunBankEnrichment={() => handleRunScrape("bank-enrichment")}
@@ -599,16 +643,18 @@ export default function App() {
     if (activeTab === "mail") {
       return (
         <MailCenterScreen
-          tenders={digestScopeTenders}
+          tenders={dispatchPreview?.items || digestScopeTenders}
           recipients={bootstrap?.recipients || []}
           includeAttachments={!!scheduleForm?.attach_documents}
           bankScopeLabel={bankScopeLabel}
           busy={busy}
           onSendDigest={handleSendDigest}
-          settings={settingsForm}
-          shortlistMode={digestScopeTenders.some((item) => item.digest_selected)}
+          onClearDigestShortlist={handleClearDigestShortlist}
+          shortlistMode={Boolean(bootstrap?.database_overview?.digest_shortlist)}
           mailStatus={bootstrap?.mail_status}
           exportWorkbookUrl={digestWorkbookUrl}
+          dispatchPreview={dispatchPreview}
+          loading={dispatchPreviewLoading}
         />
       );
     }
@@ -642,7 +688,7 @@ export default function App() {
     return (
       <Box className="boot-shell">
         <CircularProgress size={40} thickness={4.2} />
-        <Box className="empty-state">Loading Tender Intelligence Desk...</Box>
+        <Box className="empty-state">Loading PwC E-Procurement...</Box>
       </Box>
     );
   }

@@ -1,6 +1,10 @@
 import { BankBadge, Pill, SectionCard, StatCard, TenderTable } from "../components";
 import { daysUntil, formatDateTime, getBankName, getTenderAsk, isTenderNew, scheduleSummary } from "../utils";
 
+function arrivalSortValue(tender) {
+  return new Date(tender.first_seen_at || tender.last_scraped_at || tender.published_at || 0).getTime();
+}
+
 function issueCards(tenders) {
   const overdue = tenders.filter((item) => {
     const days = daysUntil(item.closing_at);
@@ -43,7 +47,7 @@ function currentIssues(tenders) {
 
 export function DashboardScreen({ bootstrap, tenders, selectedTenderId, onSelectTender, bankScopeLabel }) {
   const topIssuers = (bootstrap?.overview?.top_organizations || []).slice(0, 5);
-  const latestArrivals = tenders.slice(0, 6);
+  const latestArrivals = [...tenders].sort((left, right) => arrivalSortValue(right) - arrivalSortValue(left)).slice(0, 6);
   const issues = currentIssues(tenders);
   const cards = issueCards(tenders);
 
@@ -53,7 +57,7 @@ export function DashboardScreen({ bootstrap, tenders, selectedTenderId, onSelect
         <div>
           <span className="dashboard-kicker">Today</span>
           <h2>{bankScopeLabel} tender operations</h2>
-          <p>Open the latest tenders fast, see what needs action today, and move into the tender modal for full details and document review.</p>
+          <p>Review live bank tenders, deadlines, and next actions from one queue.</p>
         </div>
         <div className="dashboard-hero-meta">
           <Pill tone="accent">{bankScopeLabel}</Pill>
@@ -72,7 +76,7 @@ export function DashboardScreen({ bootstrap, tenders, selectedTenderId, onSelect
       </div>
 
       <div className="grid-2">
-        <SectionCard title="Current Issues" subtitle="Items that need attention today or are missing supporting material.">
+        <SectionCard title="Current Issues" subtitle="Deadlines, missing documents, and priority items needing attention.">
           {issues.length ? (
             <div className="log-list">
               {issues.map(({ tender, reasons }) => (
@@ -108,7 +112,7 @@ export function DashboardScreen({ bootstrap, tenders, selectedTenderId, onSelect
           )}
         </SectionCard>
 
-        <SectionCard title="Latest Arrivals" subtitle="Newest tenders in the current bank scope.">
+        <SectionCard title="Latest Arrivals" subtitle="Most recently seen tenders in the current consulting queue.">
           {latestArrivals.length ? (
             <div className="log-list">
               {latestArrivals.map((tender) => (
@@ -142,11 +146,11 @@ export function DashboardScreen({ bootstrap, tenders, selectedTenderId, onSelect
       </div>
 
       <div className="grid-2">
-        <SectionCard title="Latest Register" subtitle="Current review view. Click a row to open the tender modal.">
+        <SectionCard title="Latest Register" subtitle="Current review queue.">
           <TenderTable tenders={tenders.slice(0, 8)} selectedTenderId={selectedTenderId} onSelect={onSelectTender} showLastScraped />
         </SectionCard>
 
-        <SectionCard title="Top Banks" subtitle="Banks contributing the most active tenders in the visible scope.">
+        <SectionCard title="Top Banks" subtitle="Banks contributing the most tenders in the visible scope.">
           {topIssuers.length ? (
             <div className="bar-list">
               {topIssuers.map((item) => (

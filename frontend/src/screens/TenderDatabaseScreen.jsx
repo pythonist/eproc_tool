@@ -1,4 +1,4 @@
-import { InfoPanel, SectionCard, StatCard, TenderTable } from "../components";
+import { SectionCard, StatCard, TenderTable } from "../components";
 import { ALL_BANKS_VALUE } from "../constants";
 
 export function TenderDatabaseScreen({
@@ -29,21 +29,7 @@ export function TenderDatabaseScreen({
       <div className="page-header">
         <div>
           <h2>Tender Database</h2>
-          <p>Paginated raw crawl storage with backend-side filtering for fast review.</p>
-        </div>
-        <div className="action-row">
-          <InfoPanel label="Info" title="Database scope">
-            <div className="rule-list">
-              <div className="rule-item">
-                <strong>Central storage</strong>
-                <div className="text-muted">This table includes raw central crawl rows plus enriched bank detail rows.</div>
-              </div>
-              <div className="rule-item">
-                <strong>Use</strong>
-                <div className="text-muted">Use this page to audit coverage, filter by bank or consulting match, and verify what has already been scraped.</div>
-              </div>
-            </div>
-          </InfoPanel>
+          <p>Audit the full stored tender set with backend-side filtering and pagination.</p>
         </div>
       </div>
 
@@ -56,7 +42,7 @@ export function TenderDatabaseScreen({
 
       <SectionCard
         title="Database Register"
-        subtitle={`Portal reports ${databaseOverview?.central_total_tenders || 0} rows across ${databaseOverview?.central_total_pages || 0} pages. Showing ${pageStart}-${pageEnd} of ${total}. Click a row to open the tender modal.`}
+        subtitle={`Portal reports ${databaseOverview?.central_total_tenders || 0} rows across ${databaseOverview?.central_total_pages || 0} pages. Showing ${pageStart}-${pageEnd} of ${total}.`}
         actions={
           <div className="action-row">
             <button className="button-secondary" type="button" onClick={() => setFilters((current) => ({ ...current, scope: "Bank Matched" }))}>

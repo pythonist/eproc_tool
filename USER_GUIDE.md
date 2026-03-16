@@ -30,6 +30,7 @@ This is the manual scraper control center.
 - `Run Full Central Crawl`: full central crawl from the beginning.
 - `Full Crawl With Live Browser`: full crawl with visible browser.
 - `Run Bank Enrichment`: refreshes bank detail pages, documents, summaries, and bank-matched tenders.
+- `Send notification email after this manual crawl`: optional manual auto-send using the same digest shortlist and recipients as `Notifications`.
 
 Important:
 
@@ -188,6 +189,7 @@ Recommended:
 - Use `Run Central Batch` for normal refreshes.
 - Use `Run Full Central Crawl` only when you want a broad rescan.
 - Use `Run Bank Enrichment` when you mainly want bank detail pages, documents, and summaries refreshed.
+- Enable `Send notification email after this manual crawl` if you want the latest digest mailed right after the run completes.
 
 ### Flow 3: Add a new bank and scrape only that bank
 
